@@ -266,7 +266,12 @@ pub fn insert_title_nodes(lg: &mut LayoutGraph) {
     let compounds: Vec<usize> = lg.compound_titles.iter().copied().collect();
     for compound_idx in compounds {
         let compound_id = lg.node_ids[compound_idx].0.clone();
-        let bt_idx = lg.border_top[&compound_idx];
+        // Empty subgraphs have no children, so they are not treated as
+        // compound nodes and never get border nodes. Skip them instead of
+        // panicking when a later sibling subgraph makes the layout compound.
+        let Some(&bt_idx) = lg.border_top.get(&compound_idx) else {
+            continue;
+        };
         let title_rank = lg.ranks[bt_idx] - 1;
 
         let title_id = NodeId(format!("_tt_{}", compound_id));

@@ -1755,3 +1755,28 @@ fn cli_mmds_routed_default_engine_is_flux_layered() {
         .success()
         .stdout(predicate::str::contains("\"engine\": \"flux-layered\""));
 }
+
+#[test]
+fn empty_subgraph_followed_by_another_subgraph_does_not_panic() {
+    let input = "flowchart LR
+  subgraph outer[Outer]
+  end
+  subgraph inner[Inner]
+    a
+  end
+";
+    let output = mmdflux()
+        .args(["-f", "text"])
+        .write_stdin(input)
+        .output()
+        .expect("run mmdflux");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "expected success, got {:?}: {stderr}",
+        output.status
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Inner"), "stdout: {stdout}");
+    assert!(stdout.contains('a'), "stdout: {stdout}");
+}
